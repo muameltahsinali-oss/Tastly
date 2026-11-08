@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/*
+ * Tastly design tokens (dashboard + marketing).
+ * Public menu templates define their own token sets in src/features/templates/*.
+ * Always use logical utilities (ms/me/ps/pe/start/end) so RTL works without overrides.
+ */
+@theme {
+  --font-sans: var(--font-plex-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-plex-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1b1916;
+  --color-ink-soft: #4a453f;
+  --color-muted: #77706a;
+  --color-line: #e7e3dd;
+  --color-line-strong: #d6d0c7;
+  --color-canvas: #f7f5f2;
+  --color-surface: #ffffff;
+  --color-sunken: #f1eee9;
+
+  --color-brand: #b4441f;
+  --color-brand-hover: #9a3818;
+  --color-brand-soft: #fbece5;
+  --color-brand-ink: #7a2c12;
+
+  --color-success: #2f7d4f;
+  --color-success-soft: #e7f4ec;
+  --color-warning: #a16207;
+  --color-warning-soft: #fdf4dc;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #2557a7;
+  --color-info-soft: #e8effa;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --shadow-xs: 0 1px 2px rgb(27 25 22 / 0.06);
+  --shadow-sm: 0 1px 3px rgb(27 25 22 / 0.08), 0 1px 2px rgb(27 25 22 / 0.04);
+  --shadow-md: 0 8px 24px -8px rgb(27 25 22 / 0.18);
+  --shadow-lg: 0 24px 48px -16px rgb(27 25 22 / 0.25);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-fade-in: fade-in 160ms var(--ease-out);
+  --animate-slide-up: slide-up 220ms var(--ease-out);
+  --animate-pulse-ring: pulse-ring 1.4s ease-out infinite;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgb(180 68 31 / 0.45); }
+    100% { box-shadow: 0 0 0 18px rgb(180 68 31 / 0); }
+  }
+}
+
+/* Latin-first font stack for the English UI */
+html[lang="en"] {
+  --font-sans: var(--font-inter), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-brand-soft);
+    color: var(--color-brand-ink);
+  }
+  /* Numbers in prices/metrics should line up */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
