@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { supabasePublicKey, supabaseSecretKey } from "@/lib/supabase/keys";
 
 /**
  * Integration tests run against a REAL Supabase project (never production data):
@@ -7,17 +8,17 @@ import type { Database } from "@/lib/supabase/database.types";
  * in .env.test (or .env.local). Without them the suites are skipped and reported as such.
  */
 export const hasSupabase = Boolean(
-  process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY,
+  process.env.NEXT_PUBLIC_SUPABASE_URL && supabasePublicKey() && supabaseSecretKey(),
 );
 
 export function admin(): SupabaseClient<Database> {
-  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, supabaseSecretKey()!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 
 export function anon(): SupabaseClient<Database> {
-  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  return createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, supabasePublicKey()!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

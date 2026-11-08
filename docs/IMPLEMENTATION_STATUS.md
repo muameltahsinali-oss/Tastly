@@ -4,7 +4,7 @@ _Last updated: 2026-11-08_
 
 Legend: ✅ implemented & verified · 🔑 implemented, awaiting external credentials to verify end-to-end · 🟡 partial · ⛔ not implemented
 
-**Environment at time of writing:** no `.env.local` (no Supabase project, no Gemini key). Everything that only needs code/browser was verified; everything touching the database or AI is implemented and covered by tests that are **skipped** until credentials are added.
+**Environment:** Supabase project connected and migrated (2026-11-08). Gemini key not yet configured — AI features are implemented but unverified live.
 
 ## Verification run
 | Check | Result |
@@ -12,8 +12,8 @@ Legend: ✅ implemented & verified · 🔑 implemented, awaiting external creden
 | `tsc --noEmit` (strict) | ✅ pass |
 | ESLint (`--max-warnings=0`) | ✅ pass |
 | Unit tests (Vitest) | ✅ 71 / 71 pass |
-| Integration tests (Supabase RLS, RPCs, analytics, live Gemini) | 🔑 15 written, skipped — no credentials |
-| E2E (Playwright, mobile/tablet/desktop) | ✅ 33 pass, 3 skipped (need Supabase); journeys A–F written, skipped — no credentials |
+| Integration tests (Supabase RLS, RPCs, analytics) | ✅ 12 pass against the real project; live Gemini test skipped (no key) |
+| E2E (Playwright, mobile/tablet/desktop) | ✅ 36 template/responsive checks pass; journeys A, D, E, F pass on real Supabase; B, C skipped (no Gemini key) |
 | Production build (`next build`) | ✅ pass (static auth/landing, partial prerender dashboard & menu) |
 
 ## Features

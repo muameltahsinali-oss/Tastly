@@ -6,8 +6,8 @@ import { createClient } from "@supabase/supabase-js";
  * B and C additionally need GEMINI_API_KEY. Skipped with a reason otherwise.
  */
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const hasSupabase = Boolean(url && service && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+const service = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const hasSupabase = Boolean(url && service && (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
 const hasGemini = Boolean(process.env.GEMINI_API_KEY);
 
 test.describe.configure({ mode: "serial" });
@@ -31,6 +31,7 @@ async function login(page: Page, who: { email: string; password: string }) {
   await page.getByLabel("Email").fill(who.email);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL(/\/(onboarding|dashboard)/, { timeout: 30_000 });
 }
 
 test.beforeAll(async ({}, info) => {
@@ -77,6 +78,9 @@ test("A: new restaurant onboarding → publish → public menu", async ({ page }
   // Step 5 — publish
   await page.getByRole("button", { name: "Publish menu" }).click();
   await expect(page.getByText("Your menu is live!")).toBeVisible();
+  await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
+  await page.getByRole("button", { name: "Go to dashboard" }).click();
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
 
   await page.goto(`/en/m/${slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Grill House");

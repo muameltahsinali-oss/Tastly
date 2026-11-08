@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { supabaseSecretKey } from "@/lib/supabase/keys";
 
 /**
  * Fixed-window rate limiter backed by Postgres (works across serverless instances).
@@ -26,6 +27,6 @@ export function clientFingerprint(headers: Headers): string {
     headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown";
   const day = new Date().toISOString().slice(0, 10);
-  const salt = process.env.SUPABASE_SERVICE_ROLE_KEY?.slice(-16) ?? "tastly";
+  const salt = supabaseSecretKey()?.slice(-16) ?? "tastly";
   return createHash("sha256").update(`${salt}:${day}:${ip}`).digest("hex").slice(0, 32);
 }

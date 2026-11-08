@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { Check, ChevronLeft, ChevronRight, Copy, ExternalLink, ImageUp, Keyboard, Mic, PartyPopper } from "lucide-react";
@@ -26,6 +25,7 @@ import {
   saveDesignAction,
   saveRestaurantLocalesAction,
   setOnboardingStepAction,
+  completeOnboardingAction,
   setPublishedAction,
 } from "@/server/actions/restaurant";
 
@@ -54,7 +54,7 @@ export function OnboardingWizard({ restaurant, productCount, categories, preview
   const [template, setTemplate] = useState<MenuTemplate>(restaurant?.template ?? "editorial");
   // Step 4 state
   const [mode, setMode] = useState<"manual" | "image" | "voice" | null>(null);
-  const [published, setPublished] = useState(false);
+  const [published, setPublished] = useState(Boolean(restaurant?.is_published));
 
   const preview = useMemo<PublicMenu>(
     () => ({ ...previewMenu, restaurant: { ...previewMenu.restaurant, template } }),
@@ -334,8 +334,18 @@ export function OnboardingWizard({ restaurant, productCount, categories, preview
                       <ExternalLink className="size-4" aria-hidden />
                     </a>
                   </Button>
-                  <Button asChild size="lg">
-                    <Link href={`/${locale}/dashboard`}>{o.publish.goDashboard}</Link>
+                  <Button
+                    size="lg"
+                    loading={pending}
+                    onClick={() =>
+                      start(async () => {
+                        const r = await completeOnboardingAction();
+                        if (!r.ok) return void toast.error(errorText(m, r.error));
+                        router.push(`/${locale}/dashboard`);
+                      })
+                    }
+                  >
+                    {o.publish.goDashboard}
                   </Button>
                 </div>
               ) : (
@@ -344,7 +354,7 @@ export function OnboardingWizard({ restaurant, productCount, categories, preview
                   loading={pending}
                   onClick={() =>
                     start(async () => {
-                      const r = await setPublishedAction({ published: true, completeOnboarding: true });
+                      const r = await setPublishedAction({ published: true });
                       if (!r.ok) return void toast.error(errorText(m, r.error));
                       setPublished(true);
                     })

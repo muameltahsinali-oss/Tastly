@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
  * Journey E (rendering part) + responsive checks. Uses the development-only template
  * preview route with illustrative content, so it runs without a backend.
  */
-const hasSupabase = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+const hasSupabase = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
 const TEMPLATES = ["editorial", "vibrant", "luxury", "heritage"] as const;
 
 async function noHorizontalOverflow(page: Page) {

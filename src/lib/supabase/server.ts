@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
@@ -9,6 +10,8 @@ import type { Database } from "./database.types";
  * All queries run as the signed-in user, so Row-Level Security applies.
  */
 export async function createSupabaseServerClient() {
+  // Auth is per-request (token expiry uses the clock): never part of a prerender.
+  await connection();
   const cookieStore = await cookies();
   const env = publicEnv();
   return createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {

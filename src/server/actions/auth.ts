@@ -92,6 +92,12 @@ export async function signInAction(input: {
     console.error("[auth] signIn failed", error.code);
     return fail("invalidCredentials");
   }
+  // Owners who have not finished setup go straight to onboarding (avoids a second redirect).
+  const { data: userData } = await supabase.auth.getUser();
+  const { data: restaurant } = userData.user
+    ? await supabase.from("restaurants").select("onboarding_completed_at").eq("owner_id", userData.user.id).maybeSingle()
+    : { data: null };
+  if (!restaurant?.onboarding_completed_at) redirect(`/${locale}/onboarding`);
   redirect(safeNext(input.next, locale, "/dashboard"));
 }
 

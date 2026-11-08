@@ -11,8 +11,8 @@ import postgres from "postgres";
 config({ path: ".env.local", quiet: true });
 
 const url = process.env.SUPABASE_DB_URL;
-if (!url) {
-  console.error("SUPABASE_DB_URL is not set (see .env.example).");
+if (!url || url.includes("PUT-NEW-PASSWORD-HERE") || url.includes("[YOUR-PASSWORD]")) {
+  console.error("SUPABASE_DB_URL is not set or still contains the password placeholder (see .env.example).");
   process.exit(1);
 }
 

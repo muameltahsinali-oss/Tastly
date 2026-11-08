@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { LOCALE_COOKIE, isLocale, negotiateLocale } from "@/i18n/config";
+import { supabasePublicKey, supabaseUrl } from "@/lib/supabase/keys";
 
 const PROTECTED = /^\/(ar|en)\/(dashboard|onboarding)(\/|$)/;
 const AUTH_PAGES = /^\/(ar|en)\/(login|signup)(\/|$)/;
@@ -31,7 +32,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  const sbUrl = supabaseUrl();
+  const sbKey = supabasePublicKey();
+  if (!sbUrl || !sbKey) {
     // Misconfigured deployment: let auth pages render (their actions report the error)
     // and keep protected pages locked.
     if (PROTECTED.test(pathname)) {
@@ -42,8 +45,8 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    sbUrl,
+    sbKey,
     {
       cookies: {
         getAll() {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { supabasePublicKey, supabaseSecretKey } from "./supabase/keys";
 
 /**
  * Environment validation.
@@ -24,7 +25,7 @@ export function publicEnv(): PublicEnv {
   if (cachedPublic) return cachedPublic;
   const parsed = publicSchema.safeParse({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: supabasePublicKey(),
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || undefined,
     NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED || undefined,
   });
@@ -58,7 +59,7 @@ export function serverEnv(): ServerEnv {
   }
   if (cachedServer) return cachedServer;
   const parsed = serverSchema.safeParse({
-    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: supabaseSecretKey(),
     GEMINI_API_KEY: process.env.GEMINI_API_KEY || undefined,
     GEMINI_MODEL: process.env.GEMINI_MODEL || undefined,
     GEMINI_FAST_MODEL: process.env.GEMINI_FAST_MODEL || undefined,

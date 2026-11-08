@@ -258,6 +258,21 @@ export async function updateMenuSettingsAction(input: { whatsapp_ordering: boole
   });
 }
 
+/** Final onboarding step: marks setup complete so the dashboard becomes available. */
+export async function completeOnboardingAction(): Promise<ActionResult<null>> {
+  return action(async () => {
+    const { restaurant } = await assertRestaurant();
+    if (restaurant.onboarding_completed_at) return null;
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase
+      .from("restaurants")
+      .update({ onboarding_step: 5, onboarding_completed_at: new Date().toISOString() })
+      .eq("id", restaurant.id);
+    if (error) throw error;
+    return null;
+  });
+}
+
 /** Permanently deletes the tenant: storage objects first, then the row (cascades). */
 export async function deleteRestaurantAction(confirmSlug: string): Promise<ActionResult<null>> {
   return action(async () => {

@@ -150,9 +150,9 @@ describe.skipIf(!hasSupabase)("multi-tenancy & menu engine (Supabase)", () => {
     const s = crypto.randomUUID();
     const rows = [
       { restaurant_id: ra.id, type: "menu_view" as const, visitor_id: v, session_id: s, source: "qr" as const },
-      { restaurant_id: ra.id, type: "product_view" as const, product_id: productA, visitor_id: v, session_id: s },
-      { restaurant_id: ra.id, type: "search" as const, query: "Burger", visitor_id: v, session_id: s },
-      { restaurant_id: rb.id, type: "menu_view" as const, visitor_id: v, session_id: s },
+      { restaurant_id: ra.id, type: "product_view" as const, product_id: productA, visitor_id: v, session_id: s, source: "qr" as const },
+      { restaurant_id: ra.id, type: "search" as const, query: "Burger", visitor_id: v, session_id: s, source: "qr" as const },
+      { restaurant_id: rb.id, type: "menu_view" as const, visitor_id: v, session_id: s, source: "direct" as const },
     ];
     const { error } = await admin().from("analytics_events").insert(rows);
     expect(error).toBeNull();

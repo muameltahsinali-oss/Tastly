@@ -56,13 +56,16 @@ export function ProfileForm({
   const [images, setImages] = useState<{ logo?: { file: File | null; removed: boolean }; cover?: { file: File | null; removed: boolean } }>({});
   const nameTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const slugTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read inside async callbacks: a link typed by the owner must never be overwritten by a late suggestion.
+  const slugTouchedRef = useRef(Boolean(initial?.slug));
 
   function suggestFrom(name: string) {
     if (slugTouched || !name.trim()) return;
     if (nameTimer.current) clearTimeout(nameTimer.current);
     nameTimer.current = setTimeout(async () => {
+      if (slugTouchedRef.current) return;
       const r = await suggestSlugAction(name);
-      if (r.ok) {
+      if (r.ok && !slugTouchedRef.current) {
         setSlug(r.data.slug);
         setSlugState("ok");
       }
@@ -176,6 +179,8 @@ export function ProfileForm({
                 value={slug}
                 onChange={(e) => {
                   const next = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 48);
+                  slugTouchedRef.current = true;
+                  if (nameTimer.current) clearTimeout(nameTimer.current);
                   setSlugTouched(true);
                   setSlug(next);
                   checkSlug(next);
