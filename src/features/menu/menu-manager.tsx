@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -91,6 +91,8 @@ export function MenuManager({
   const [catDelete, setCatDelete] = useState<OwnerCategory | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [pending, start] = useTransition();
+  // Stable ids so dnd-kit's accessibility attributes match between server and client.
+  const dndId = useId();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -308,7 +310,7 @@ export function MenuManager({
               <EmptyState icon={<Search className="size-5" />} title={m.common.noResults} />
             </div>
           ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onCategoryDragEnd}>
+            <DndContext id={`${dndId}-categories`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onCategoryDragEnd}>
               <SortableContext items={groups.filter((g) => g.category).map((g) => g.id)} strategy={verticalListSortingStrategy}>
                 <div className="flex flex-col gap-4">
                   {groups.map((g) => (
@@ -341,7 +343,7 @@ export function MenuManager({
                       {g.items.length === 0 ? (
                         <p className="px-4 py-6 text-center text-sm text-muted">{mm.emptyCategory}</p>
                       ) : (
-                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => onProductDragEnd(g.id, e)}>
+                        <DndContext id={`${dndId}-${g.id}`} sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => onProductDragEnd(g.id, e)}>
                           <SortableContext items={g.items.map((p) => p.id)} strategy={verticalListSortingStrategy}>
                             <ul className="divide-y divide-line">
                               {g.items.map((p) => (

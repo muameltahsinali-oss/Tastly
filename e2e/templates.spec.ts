@@ -15,7 +15,7 @@ async function noHorizontalOverflow(page: Page) {
 for (const template of TEMPLATES) {
   for (const locale of ["ar", "en"] as const) {
     test(`${template} renders correctly in ${locale}`, async ({ page }) => {
-      await page.goto(`/${locale}/dev/templates?t=${template}&cart=1`);
+      await page.goto(`/${locale}/dev/templates?t=${template}&cart=1`, { waitUntil: "networkidle" });
       const root = page.locator(`[dir="${locale === "ar" ? "rtl" : "ltr"}"][lang="${locale}"]`).first();
       await expect(root).toBeVisible();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(locale === "ar" ? "بيت الشبوط" : "Beit Al Shabout");
@@ -47,7 +47,7 @@ for (const template of TEMPLATES) {
 }
 
 test("WhatsApp order cart computes totals", async ({ page }) => {
-  await page.goto(`/en/dev/templates?t=editorial&cart=1`);
+  await page.goto(`/en/dev/templates?t=editorial&cart=1`, { waitUntil: "networkidle" });
   await page.getByRole("heading", { name: "Iraqi Kebab", level: 3 }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText("Double").click();

@@ -51,3 +51,6 @@ next-env.d.ts
 
 # generated SQL bundle
 /supabase/generated/
+
+# local demo credentials
+*.local.md

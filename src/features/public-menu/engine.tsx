@@ -84,6 +84,15 @@ function normalize(s: string) {
     .replace(/ى/g, "ي");
 }
 
+/** Nearest scrollable ancestor, or null when the page itself scrolls. */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}
+
 export function filterCategories(categories: PublicCategory[], query: string): PublicCategory[] {
   const q = normalize(query.trim());
   if (!q) return categories;
@@ -190,8 +199,15 @@ export function MenuProvider({
       if (el) {
         scrollLock.current = true;
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const top = el.getBoundingClientRect().top + window.scrollY - 72;
-        window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+        const behavior = reduce ? "auto" : "smooth";
+        const box = scrollParent(el);
+        if (box) {
+          // Embedded previews (landing hero, design studio) scroll their own container.
+          const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 72;
+          box.scrollTo({ top, behavior });
+        } else {
+          window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 72, behavior });
+        }
         setTimeout(() => (scrollLock.current = false), 700);
       }
     },

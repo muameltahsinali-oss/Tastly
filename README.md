@@ -52,6 +52,7 @@ npm run dev                     # http://localhost:3000
 | `npm run test:e2e` | Playwright journeys (needs `npx playwright install chromium` once) |
 | `npm run test:all` | typecheck + lint + unit + integration + build |
 | `npm run db:migrate` | Apply SQL migrations |
+| `npm run db:seed-demo` | Create 4 published demo restaurants (one per template); credentials go to `demo-accounts.local.md` (git-ignored). Re-running resets them and rotates passwords |
 
 ## Documentation
 
