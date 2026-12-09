@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { supabasePublicKey, supabaseUrl } from "@/lib/supabase/keys";
 import { isLocale, type Locale } from "@/i18n/config";
 import { publicSiteUrl } from "@/lib/site";
 import { fail, ok, type ActionResult } from "@/server/result";
@@ -63,7 +65,14 @@ export async function signUpAction(input: {
   if (error) {
     if (error.code === "user_already_exists" || /already registered/i.test(error.message)) return fail("emailTaken");
     if (error.code === "weak_password") return fail("weakPassword");
-    if (error.status === 429) return fail("rateLimited");
+    if (error.code === "over_email_send_rate_limit") {
+      console.error("[auth] signUp blocked: Supabase email send limit reached (configure custom SMTP)");
+      return fail("emailRateLimited");
+    }
+    if (error.status === 429) {
+      console.error("[auth] signUp rate limited:", error.code);
+      return fail("rateLimited");
+    }
     console.error("[auth] signUp failed", error.code);
     return fail("unknownError");
   }
@@ -114,11 +123,20 @@ export async function requestPasswordResetAction(input: {
   const locale = localeOf(input.locale);
   const parsed = emailSchema.safeParse(input.email);
   if (!parsed.success) return fail("validation", { email: "invalid_email" });
-  const supabase = await client();
-  if (!supabase) return fail("notConfigured");
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, {
-    redirectTo: `${publicSiteUrl()}/auth/confirm?next=${encodeURIComponent(`/${locale}/reset-password`)}`,
+  const url = supabaseUrl();
+  const key = supabasePublicKey();
+  if (!url || !key) return fail("notConfigured");
+  // Implicit flow (not PKCE): the email link then works on ANY device or browser,
+  // e.g. requested on a laptop and opened from Gmail on a phone. PKCE would require
+  // the code verifier cookie of the browser that asked for the reset. The session
+  // arrives in the URL hash on /reset-password and AuthLinkHandler completes it.
+  const resetClient = createPlainClient(url, key, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
+  const { error } = await resetClient.auth.resetPasswordForEmail(parsed.data, {
+    redirectTo: `${publicSiteUrl()}/${locale}/reset-password`,
+  });
+  if (error?.code === "over_email_send_rate_limit") return fail("emailRateLimited");
   if (error && error.status === 429) return fail("rateLimited");
   if (error) console.error("[auth] reset failed", error.code);
   // Always report success to avoid account enumeration.

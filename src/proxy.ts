@@ -5,7 +5,8 @@ import { supabasePublicKey, supabaseUrl } from "@/lib/supabase/keys";
 
 const PROTECTED = /^\/(ar|en)\/(dashboard|onboarding)(\/|$)/;
 const AUTH_PAGES = /^\/(ar|en)\/(login|signup)(\/|$)/;
-const NEEDS_SESSION = /^\/(ar|en)\/(dashboard|onboarding|login|signup|forgot-password|reset-password)(\/|$)/;
+// The cashier screen (pos) refreshes the owner's session too; cashiers use their own PIN cookie.
+const NEEDS_SESSION = /^\/(ar|en)\/(dashboard|onboarding|pos|login|signup|forgot-password|reset-password)(\/|$)/;
 
 /**
  * 1. Adds the locale prefix to unprefixed page URLs.
@@ -16,6 +17,25 @@ const NEEDS_SESSION = /^\/(ar|en)\/(dashboard|onboarding|login|signup|forgot-pas
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const first = pathname.split("/")[1];
+
+  // Email links that Supabase sent to the Site URL root instead of /auth/confirm
+  // (redirect not on its allow-list): finish them in the confirm handler, not the home page.
+  if (pathname === "/" || /^\/(ar|en)\/?$/.test(pathname)) {
+    const params = request.nextUrl.searchParams;
+    const loc = isLocale(first) ? first : negotiateLocale(request.headers.get("accept-language"));
+    if (params.has("code")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/auth/confirm";
+      url.search = `?code=${encodeURIComponent(params.get("code")!)}&next=${encodeURIComponent(`/${loc}/dashboard`)}`;
+      return NextResponse.redirect(url);
+    }
+    if (params.has("error_code")) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${loc}/login`;
+      url.search = "?error=link_invalid";
+      return NextResponse.redirect(url);
+    }
+  }
 
   if (!isLocale(first)) {
     const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;

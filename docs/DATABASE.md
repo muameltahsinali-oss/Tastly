@@ -42,3 +42,24 @@ Bucket `menu-media` (public read, 5 MB, webp/jpeg/png). Write/delete policies re
 
 ## Data retention
 Analytics windows are capped by plan (`free` 30 days visible). Raw events are retained; add a scheduled purge (e.g. `pg_cron`) when volumes require it — see DEPLOYMENT.md.
+
+## Orders & accounting (migration 0003)
+| Table | Purpose |
+|---|---|
+| `staff` | Cashier accounts per restaurant: name, scrypt `pin_hash`, active flag, failed attempts / lockout, last sign-in |
+| `orders` | One per ticket: daily `number` (unique per `business_date`), `source` (`qr`/`pos`), `status` (`new → preparing → ready → completed`, or `cancelled`), table, note, `subtotal`/`discount`/`total`/`cost_total`, payment status & method, guest `public_token` |
+| `order_items` | Name snapshots, chosen options (jsonb), unit price, quantity, line total and unit cost at sale time |
+| `ingredients` | Stock items: unit (`kg`/`g`/`l`/`ml`/`piece`), `stock_qty`, weighted-average `cost_per_unit`, low-stock threshold |
+| `recipe_items` | Dish → ingredient quantity per serving |
+| `stock_movements` | Ledger: purchase, sale, adjustment (count), waste, return (refund) |
+| `expenses` | Running costs by category and date |
+
+`restaurants.cashier_ordering` turns guest QR ordering on.
+
+**Security model.** Owners have full RLS access to `staff`, `ingredients`, `recipe_items` and `expenses`, and **read-only** access to `orders`, `order_items` and `stock_movements`. A trigger stops owners from editing `stock_qty`/`cost_per_unit` directly, so stock only changes through recorded movements. Order and stock functions are `SECURITY DEFINER` and executable by the service role only; the app calls them after authorizing the owner session, the signed cashier cookie, or (for guest orders) a published restaurant with ordering enabled:
+
+- `place_order` — validates dishes, variants and add-ons against the restaurant, recomputes all prices, snapshots names and recipe cost, numbers the order per day under an advisory lock.
+- `pay_order` — records method and discount (≤ subtotal), deducts recipe ingredients from stock and stores cost of goods.
+- `set_order_status`, `cancel_order` — a paid order is refunded and its ingredients returned.
+- `record_purchase` — adds stock and updates the weighted-average cost; `adjust_stock` — counts and waste.
+- `finance_report` (`SECURITY INVOKER`, callable by owners through RLS) — sales, discounts, cost of goods, expenses by category, payment methods, sources, daily series and per-dish profit for a period.

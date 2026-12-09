@@ -49,11 +49,14 @@ export async function runAi(ctx: AiContext, req: AiJsonRequest): Promise<{ data:
   const started = Date.now();
   let lastError: AiProviderError | null = null;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // The first two attempts use the requested model; if it keeps failing with retryable errors
+  // (e.g. 503 overloaded), the third falls back to the fast model, which also handles images.
+  const plan: AiJsonRequest[] = req.model === "default" ? [req, req, { ...req, model: "fast" }] : [req, req, req];
+  for (let attempt = 0; attempt < plan.length; attempt++) {
     const remaining = timeoutMs - (Date.now() - started);
     if (remaining < 2_000) break;
     try {
-      const res = await provider.generateJson(req, AbortSignal.timeout(remaining));
+      const res = await provider.generateJson(plan[attempt], AbortSignal.timeout(remaining));
       await logUsage(ctx, res.model, res.usage, Date.now() - started, true, null);
       return { data: res.data, model: res.model };
     } catch (e) {

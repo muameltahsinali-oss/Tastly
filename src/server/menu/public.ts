@@ -16,7 +16,7 @@ import {
 
 // Explicit allow-list. Never select("*") for public data.
 const RESTAURANT_COLUMNS =
-  "id, slug, name_ar, name_en, description_ar, description_en, business_type, logo_path, cover_path, phone, whatsapp, address, maps_url, instagram, currency, default_locale, locales, template, theme, whatsapp_ordering, is_published";
+  "id, slug, name_ar, name_en, description_ar, description_en, business_type, logo_path, cover_path, phone, whatsapp, address, maps_url, instagram, currency, default_locale, locales, template, theme, whatsapp_ordering, cashier_ordering, is_published";
 const CATEGORY_COLUMNS = "id, name_ar, name_en, description_ar, description_en, image_path, position, is_active";
 const PRODUCT_COLUMNS =
   "id, category_id, name_ar, name_en, description_ar, description_en, price, currency, image_path, is_available, is_featured, tags, position";
@@ -58,6 +58,7 @@ export async function loadMenu(
     template: r.template,
     theme: theme.success ? theme.data : {},
     whatsapp_ordering: r.whatsapp_ordering && Boolean(r.whatsapp),
+    cashier_ordering: Boolean(r.cashier_ordering),
     is_published: r.is_published,
   };
 

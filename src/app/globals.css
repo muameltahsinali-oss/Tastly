@@ -7,40 +7,49 @@
  */
 @theme {
   --font-sans: var(--font-plex-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-plex-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), var(--font-messiri), ui-serif, Georgia, serif;
+  --font-poster: var(--font-lalezar), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #1b1916;
-  --color-ink-soft: #4a453f;
-  --color-muted: #77706a;
-  --color-line: #e7e3dd;
-  --color-line-strong: #d6d0c7;
-  --color-canvas: #f7f5f2;
-  --color-surface: #ffffff;
-  --color-sunken: #f1eee9;
+  /* Warm premium palette: charred-wood ink, sand, pomegranate, saffron, olive. */
+  --color-ink: #1d1410;
+  --color-ink-soft: #4b3b30;
+  --color-muted: #87745f;
+  --color-line: #ece1cf;
+  --color-line-strong: #dccab0;
+  --color-canvas: #f6efe3;
+  --color-surface: #fffcf7;
+  --color-sunken: #f2e8d8;
 
-  --color-brand: #b4441f;
-  --color-brand-hover: #9a3818;
-  --color-brand-soft: #fbece5;
-  --color-brand-ink: #7a2c12;
+  --color-brand: #b8322a;
+  --color-brand-hover: #9c2a23;
+  --color-brand-soft: #f8e3dc;
+  --color-brand-ink: #7d1f19;
 
-  --color-success: #2f7d4f;
-  --color-success-soft: #e7f4ec;
-  --color-warning: #a16207;
-  --color-warning-soft: #fdf4dc;
+  --color-saffron: #e8a33d;
+  --color-saffron-soft: #fbefd6;
+  --color-char: #1d1410;
+  --color-char-soft: #2b1f18;
+  --color-olive: #5b6a2c;
+  --color-olive-soft: #ecefdc;
+
+  --color-success: #3f7a3a;
+  --color-success-soft: #e6f0df;
+  --color-warning: #a8660b;
+  --color-warning-soft: #fcefd4;
   --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-info: #2557a7;
-  --color-info-soft: #e8effa;
+  --color-danger-soft: #fbe5e0;
+  --color-info: #2f5d7c;
+  --color-info-soft: #e3edf3;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
 
-  --shadow-xs: 0 1px 2px rgb(27 25 22 / 0.06);
-  --shadow-sm: 0 1px 3px rgb(27 25 22 / 0.08), 0 1px 2px rgb(27 25 22 / 0.04);
-  --shadow-md: 0 8px 24px -8px rgb(27 25 22 / 0.18);
-  --shadow-lg: 0 24px 48px -16px rgb(27 25 22 / 0.25);
+  --shadow-xs: 0 1px 2px rgb(29 20 16 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(29 20 16 / 0.05), 0 4px 12px -6px rgb(29 20 16 / 0.12);
+  --shadow-md: 0 12px 32px -14px rgb(29 20 16 / 0.28);
+  --shadow-lg: 0 30px 60px -24px rgb(29 20 16 / 0.38);
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
@@ -57,14 +66,18 @@
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes pulse-ring {
-    0% { box-shadow: 0 0 0 0 rgb(180 68 31 / 0.45); }
-    100% { box-shadow: 0 0 0 18px rgb(180 68 31 / 0); }
+    0% { box-shadow: 0 0 0 0 rgb(184 50 42 / 0.45); }
+    100% { box-shadow: 0 0 0 18px rgb(184 50 42 / 0); }
   }
 }
 
 /* Latin-first font stack for the English UI */
 html[lang="en"] {
   --font-sans: var(--font-inter), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+}
+/* Arabic headings: El Messiri first so digits and brand words stay in the same voice */
+html[lang="ar"] {
+  --font-display: var(--font-messiri), var(--font-fraunces), ui-serif, serif;
 }
 
 @layer base {
@@ -86,9 +99,38 @@ html[lang="en"] {
     background: var(--color-brand-soft);
     color: var(--color-brand-ink);
   }
+  h1, h2, h3 { text-wrap: balance; }
   /* Numbers in prices/metrics should line up */
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* Warm paper backdrop behind dashboard and auth pages */
+  .bg-paper {
+    background-color: var(--color-canvas);
+    background-image:
+      radial-gradient(1200px 500px at 100% -10%, rgb(232 163 61 / 0.1), transparent 60%),
+      radial-gradient(900px 420px at -10% 0%, rgb(184 50 42 / 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+  /* Charcoal surface with a faint ember glow (sidebar, cashier header) */
+  .bg-ember {
+    background-color: var(--color-char);
+    background-image:
+      radial-gradient(420px 260px at 0% 0%, rgb(232 163 61 / 0.14), transparent 70%),
+      radial-gradient(380px 300px at 100% 100%, rgb(184 50 42 / 0.16), transparent 70%);
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  html[lang="ar"] .eyebrow {
+    letter-spacing: 0;
+    font-size: 12px;
   }
 }
 

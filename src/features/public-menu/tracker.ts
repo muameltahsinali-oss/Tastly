@@ -98,6 +98,7 @@ export function createTracker(ctx: Context) {
   }
 
   return {
+    ids: { visitor_id, session_id },
     track(event: TrackEvent, opts?: { dedupeMs?: number }) {
       const key = `${event.type}:${event.product_id ?? ""}:${event.category_id ?? ""}:${event.query ?? ""}`;
       const now = Date.now();

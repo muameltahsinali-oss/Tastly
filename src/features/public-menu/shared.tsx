@@ -277,8 +277,28 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (v: numb
 }
 
 export function CartBar() {
-  const { cart, t, price } = useMenu();
-  if (!cart.enabled || cart.count === 0) return null;
+  const { cart, order, t, price } = useMenu();
+  if (!cart.enabled) return null;
+  // After sending to the cashier: a status pill that reopens the order sheet.
+  if (cart.count === 0 && order.active) {
+    const s = order.active.status;
+    return (
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          onClick={() => cart.setOpen(true)}
+          className="pointer-events-auto mx-auto flex h-14 w-full max-w-lg items-center justify-between gap-3 rounded-[var(--m-radius-lg)] bg-[var(--m-ink)] px-5 font-semibold text-[var(--m-bg)] shadow-xl"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className={cn("size-2.5 rounded-full", s === "ready" ? "bg-[#7fc77a]" : s === "cancelled" ? "bg-[#e5675b]" : "animate-pulse bg-[#e8a33d]")} aria-hidden />
+            {t.guest.orderNumber.replace("{n}", String(order.active.number))}
+          </span>
+          <span className="text-sm opacity-90">{t.guest.status[s]}</span>
+        </button>
+      </div>
+    );
+  }
+  if (cart.count === 0) return null;
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <button
@@ -297,10 +317,54 @@ export function CartBar() {
   );
 }
 
+const STATUS_STEPS = ["new", "preparing", "ready"] as const;
+
+function OrderStatusView() {
+  const { order, t, price } = useMenu();
+  const o = order.active;
+  if (!o) return null;
+  const stepIndex = o.status === "completed" ? 3 : STATUS_STEPS.indexOf(o.status as (typeof STATUS_STEPS)[number]);
+  return (
+    <div className="px-5 py-6 text-center">
+      <p className="text-sm text-[var(--m-muted)]">{t.guest.placedBody}</p>
+      <p className="mt-1 text-6xl leading-none font-bold tabular" style={{ fontFamily: "var(--m-font-display)" }}>
+        {o.number}
+      </p>
+      {o.status === "cancelled" ? (
+        <p className="mx-auto mt-6 inline-flex rounded-full bg-[#e5675b]/12 px-4 py-1.5 text-sm font-semibold text-[#c2410c]">{t.guest.status.cancelled}</p>
+      ) : (
+        <ol className="mx-auto mt-7 grid max-w-sm grid-cols-3 gap-2" aria-label={t.guest.statusTitle}>
+          {STATUS_STEPS.map((step, i) => {
+            const done = i <= stepIndex;
+            const current = i === stepIndex;
+            return (
+              <li key={step} className="flex flex-col items-center gap-2" aria-current={current ? "step" : undefined}>
+                <span
+                  className={cn(
+                    "h-1.5 w-full rounded-full transition-colors",
+                    done ? "bg-[var(--m-accent)]" : "bg-[var(--m-line)]",
+                    current && step !== "ready" && "animate-pulse",
+                  )}
+                />
+                <span className={cn("text-xs", done ? "font-semibold" : "text-[var(--m-muted)]")}>{t.guest.status[step]}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <div className="mx-auto mt-7 flex max-w-sm items-center justify-between rounded-[var(--m-radius)] border border-[var(--m-line)] px-4 py-3 text-sm">
+        <span className="text-[var(--m-muted)]">{t.orderTotal}</span>
+        <span className="font-semibold tabular">{price(o.total, o.currency)}</span>
+      </div>
+      {o.status !== "cancelled" ? <p className="mt-3 text-sm text-[var(--m-muted)]">{t.guest.payAtCounter}</p> : null}
+    </div>
+  );
+}
+
 export function CartSheet() {
-  const { cart, t, text, price, menu, locale } = useMenu();
+  const { cart, order, t, text, price, menu, locale } = useMenu();
   const portal = usePortalContainer();
-  const send = () => {
+  const sendWhatsapp = () => {
     if (!menu.restaurant.whatsapp) return;
     const message = buildOrderMessage({
       lines: cart.lines,
@@ -309,12 +373,13 @@ export function CartSheet() {
       header: t.orderMessageHeader.replace("{name}", text(menu.restaurant.name_ar, menu.restaurant.name_en)),
       totalLabel: t.orderMessageTotal,
       noteLabel: t.orderMessageNote,
-      note: cart.note,
+      note: [cart.table.trim() ? `${t.guest.tableNumber}: ${cart.table.trim()}` : "", cart.note].filter(Boolean).join(" — "),
     });
     cart.markSent();
     window.open(whatsappLink(menu.restaurant.whatsapp, message), "_blank", "noopener,noreferrer");
   };
   if (!cart.enabled) return null;
+  const showStatus = cart.lines.length === 0 && order.active;
   return (
     <D.Root open={cart.open} onOpenChange={cart.setOpen}>
       <D.Portal container={portal}>
@@ -326,75 +391,131 @@ export function CartSheet() {
         >
           <div className="flex items-center justify-between border-b border-[var(--m-line)] px-5 py-4">
             <D.Title className="text-lg font-semibold" style={{ fontFamily: "var(--m-font-display)" }}>
-              {t.order}
+              {showStatus ? t.guest.statusTitle : t.order}
             </D.Title>
             <D.Close className="inline-flex size-9 items-center justify-center rounded-full" aria-label={t.close}>
               <X className="size-4" />
             </D.Close>
           </div>
-          <D.Description className="sr-only">{t.orderDisclaimer}</D.Description>
-          <div className="flex-1 overflow-y-auto px-5 py-3">
-            {cart.lines.length === 0 ? (
-              <p className="py-10 text-center opacity-70">{t.orderEmpty}</p>
+          <D.Description className="sr-only">{cart.channels.cashier ? t.guest.payAtCounter : t.orderDisclaimer}</D.Description>
+          <div className="flex-1 overflow-y-auto">
+            {showStatus ? (
+              <OrderStatusView />
+            ) : cart.lines.length === 0 ? (
+              <p className="px-5 py-10 text-center opacity-70">{t.orderEmpty}</p>
             ) : (
-              <ul className="divide-y divide-[var(--m-line)]">
-                {cart.lines.map((l) => {
-                  const variant = l.variantId ? l.product.variants.find((v) => v.id === l.variantId) : null;
-                  const addons = l.product.addons.filter((a) => l.addonIds.includes(a.id));
-                  return (
-                    <li key={l.key} className="flex items-center gap-3 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium">{text(l.product.name_ar, l.product.name_en)}</p>
-                        {variant || addons.length ? (
-                          <p className="text-sm text-[var(--m-muted)]">
-                            {[variant ? text(variant.name_ar, variant.name_en) : null, ...addons.map((a) => `+ ${text(a.name_ar, a.name_en)}`)]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        ) : null}
-                        <p className="mt-0.5 text-sm tabular">{price(unitPrice(l) * l.qty)}</p>
-                      </div>
-                      <Stepper value={l.qty} onChange={(v) => cart.setQty(l.key, v)} label={t.quantity} />
-                      <button
-                        type="button"
-                        className="inline-flex size-9 items-center justify-center rounded-full opacity-60 hover:opacity-100"
-                        onClick={() => cart.setQty(l.key, 0)}
-                        aria-label={`${t.close}: ${text(l.product.name_ar, l.product.name_en)}`}
-                      >
-                        <X className="size-4" />
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="px-5 py-3">
+                <ul className="divide-y divide-[var(--m-line)]">
+                  {cart.lines.map((l) => {
+                    const variant = l.variantId ? l.product.variants.find((v) => v.id === l.variantId) : null;
+                    const addons = l.product.addons.filter((a) => l.addonIds.includes(a.id));
+                    return (
+                      <li key={l.key} className="flex items-center gap-3 py-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium">{text(l.product.name_ar, l.product.name_en)}</p>
+                          {variant || addons.length ? (
+                            <p className="text-sm text-[var(--m-muted)]">
+                              {[variant ? text(variant.name_ar, variant.name_en) : null, ...addons.map((a) => `+ ${text(a.name_ar, a.name_en)}`)]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          ) : null}
+                          <p className="mt-0.5 text-sm tabular">{price(unitPrice(l) * l.qty)}</p>
+                        </div>
+                        <Stepper value={l.qty} onChange={(v) => cart.setQty(l.key, v)} label={t.quantity} />
+                        <button
+                          type="button"
+                          className="inline-flex size-9 items-center justify-center rounded-full opacity-60 hover:opacity-100"
+                          onClick={() => cart.setQty(l.key, 0)}
+                          aria-label={`${t.close}: ${text(l.product.name_ar, l.product.name_en)}`}
+                        >
+                          <X className="size-4" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className={cn("mt-4 grid gap-3", cart.channels.cashier && "sm:grid-cols-[8rem_1fr]")}>
+                  {cart.channels.cashier ? (
+                    <label className="block">
+                      <span className="text-sm font-medium">{t.guest.tableNumber}</span>
+                      <input
+                        value={cart.table}
+                        onChange={(e) => cart.setTable(e.target.value)}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={20}
+                        className="mt-1.5 h-11 w-full rounded-[var(--m-radius)] border border-[var(--m-line)] bg-transparent px-3 text-[15px] outline-none focus:border-[var(--m-accent)]"
+                      />
+                    </label>
+                  ) : null}
+                  <label className="block">
+                    <span className="text-sm font-medium">{t.orderNote}</span>
+                    <textarea
+                      value={cart.note}
+                      onChange={(e) => cart.setNote(e.target.value.slice(0, 500))}
+                      rows={cart.channels.cashier ? 1 : 2}
+                      className="mt-1.5 min-h-11 w-full rounded-[var(--m-radius)] border border-[var(--m-line)] bg-transparent px-3 py-2 text-[15px] outline-none focus:border-[var(--m-accent)]"
+                    />
+                  </label>
+                </div>
+              </div>
             )}
-            {cart.lines.length ? (
-              <label className="mt-4 block">
-                <span className="text-sm font-medium">{t.orderNote}</span>
-                <textarea
-                  value={cart.note}
-                  onChange={(e) => cart.setNote(e.target.value.slice(0, 500))}
-                  rows={2}
-                  className="mt-1.5 w-full rounded-[var(--m-radius)] border border-[var(--m-line)] bg-transparent px-3 py-2 text-[15px] outline-none focus:border-[var(--m-accent)]"
-                />
-              </label>
-            ) : null}
           </div>
-          {cart.lines.length ? (
+          {showStatus ? (
+            <div className="border-t border-[var(--m-line)] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={() => {
+                  order.dismiss();
+                  cart.setOpen(false);
+                }}
+                className="flex h-12 w-full items-center justify-center rounded-[var(--m-radius)] border border-[var(--m-line)] font-semibold"
+              >
+                {t.guest.newOrder}
+              </button>
+            </div>
+          ) : cart.lines.length ? (
             <div className="border-t border-[var(--m-line)] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="mb-3 flex items-center justify-between font-semibold">
                 <span>{t.orderTotal}</span>
                 <span className="tabular">{price(cart.total)}</span>
               </div>
-              <button
-                type="button"
-                onClick={send}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--m-radius)] bg-[#1f9d55] font-semibold text-white"
-              >
-                <WhatsappIcon />
-                {t.orderSend}
-              </button>
-              <p className="mt-2 text-center text-xs text-[var(--m-muted)]">{t.orderDisclaimer}</p>
+              {order.error ? (
+                <p role="alert" className="mb-3 rounded-[var(--m-radius)] bg-[#e5675b]/12 px-3 py-2 text-sm text-[#b42318]">
+                  {t.guest[order.error]}
+                </p>
+              ) : null}
+              {cart.channels.cashier ? (
+                <button
+                  type="button"
+                  onClick={() => void order.submit()}
+                  disabled={order.submitting}
+                  aria-busy={order.submitting || undefined}
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--m-radius)] bg-[var(--m-accent)] font-semibold text-[var(--m-accent-ink)] disabled:opacity-60"
+                >
+                  <ShoppingBag className="size-5" aria-hidden />
+                  {order.submitting ? t.guest.sending : t.guest.sendToCashier}
+                </button>
+              ) : null}
+              {cart.channels.whatsapp ? (
+                cart.channels.cashier ? (
+                  <button type="button" onClick={sendWhatsapp} className="mt-2 flex h-10 w-full items-center justify-center gap-2 text-sm font-medium text-[var(--m-muted)] hover:text-[var(--m-ink)]">
+                    <WhatsappIcon />
+                    {t.guest.orWhatsapp}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={sendWhatsapp}
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-[var(--m-radius)] bg-[#1f9d55] font-semibold text-white"
+                  >
+                    <WhatsappIcon />
+                    {t.orderSend}
+                  </button>
+                )
+              ) : null}
+              <p className="mt-2 text-center text-xs text-[var(--m-muted)]">{cart.channels.cashier ? t.guest.payAtCounter : t.orderDisclaimer}</p>
             </div>
           ) : null}
         </D.Content>

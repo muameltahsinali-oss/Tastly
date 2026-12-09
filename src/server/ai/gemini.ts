@@ -56,7 +56,8 @@ export const geminiProvider: AiProvider = {
         if (e.status === 429) throw new AiProviderError("rate_limited", "upstream 429", true);
         if (e.status >= 500) throw new AiProviderError("upstream", `upstream ${e.status}`, true);
         if (e.status === 401 || e.status === 403) throw new AiProviderError("not_configured", `auth ${e.status}`);
-        throw new AiProviderError("upstream", `upstream ${e.status}`);
+        // Keep Google's reason (never contains the key) so 4xx problems are diagnosable from logs.
+        throw new AiProviderError("upstream", `upstream ${e.status}: ${String(e.message).slice(0, 300)}`);
       }
       throw new AiProviderError("upstream", e instanceof Error ? e.name : "unknown", true);
     }

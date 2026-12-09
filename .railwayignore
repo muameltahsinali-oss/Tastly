@@ -1,0 +1,10 @@
+# Never upload local secrets or build/test artifacts
+.env*
+!.env.example
+*.local.md
+node_modules
+.next
+test-results
+playwright-report
+supabase/generated
+.claude

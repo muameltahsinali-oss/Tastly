@@ -40,12 +40,12 @@ async function AuthedShell({ locale, children }: { locale: Locale; children: Rea
 
 function ShellSkeleton() {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
-      <div className="hidden border-e border-line bg-surface p-5 lg:block">
-        <Skeleton className="h-7 w-28" />
-        <Skeleton className="mt-6 h-16 w-full" />
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton key={i} className="mt-3 h-8 w-full" />
+    <div className="bg-paper min-h-dvh lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+      <div className="bg-ember hidden h-dvh p-5 lg:block">
+        <div className="h-8 w-28 animate-pulse rounded-lg bg-white/10" />
+        <div className="mt-6 h-16 w-full animate-pulse rounded-2xl bg-white/[0.06]" />
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className="mt-3 h-8 w-full animate-pulse rounded-xl bg-white/[0.05]" />
         ))}
       </div>
       <div className="p-6 lg:p-10">

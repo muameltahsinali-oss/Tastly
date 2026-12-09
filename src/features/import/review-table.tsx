@@ -80,6 +80,17 @@ export function ReviewTable({
     return (
       <div className="rounded-lg border border-line bg-surface p-8 text-center">
         <p className="text-sm text-ink-soft">{r.nothing}</p>
+        {draft.notes.length ? (
+          <div className="mx-auto mt-4 max-w-md rounded-md bg-canvas px-4 py-3 text-start text-sm text-ink-soft">
+            <p className="font-medium text-ink">{r.notes}</p>
+            <ul className="mt-1 list-disc ps-5">
+              {draft.notes.map((n, i) => (
+                <li key={i}>{n}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <p className="mx-auto mt-3 max-w-md text-xs text-muted">{r.nothingHint}</p>
         <Button variant="secondary" className="mt-4" onClick={onCancel}>
           {m.common.retry}
         </Button>

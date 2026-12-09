@@ -25,7 +25,8 @@ export type EventType =
   | "search"
   | "language_switch"
   | "share"
-  | "whatsapp_order";
+  | "whatsapp_order"
+  | "order_placed";
 export type Locale = "ar" | "en";
 
 type Timestamps = { created_at: string; updated_at: string };
@@ -52,6 +53,7 @@ export type RestaurantRow = Timestamps & {
   template: MenuTemplate;
   theme: Json;
   whatsapp_ordering: boolean;
+  cashier_ordering: boolean;
   is_published: boolean;
   published_at: string | null;
   onboarding_step: number;
@@ -141,6 +143,105 @@ export type AiInsightReportRow = {
   created_at: string;
 };
 
+export type OrderStatus = "new" | "preparing" | "ready" | "completed" | "cancelled";
+export type OrderSource = "qr" | "pos";
+export type PaymentStatus = "unpaid" | "paid" | "refunded";
+export type PaymentMethod = "cash" | "card" | "other";
+export type StockUnit = "kg" | "g" | "l" | "ml" | "piece";
+export type StockMovementType = "purchase" | "sale" | "adjustment" | "waste" | "return";
+export type ExpenseCategory = "rent" | "salaries" | "utilities" | "supplies" | "marketing" | "maintenance" | "other";
+
+export type StaffRow = {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  role: "cashier";
+  pin_hash: string;
+  is_active: boolean;
+  failed_attempts: number;
+  locked_until: string | null;
+  last_login_at: string | null;
+  created_at: string;
+};
+
+export type OrderRow = {
+  id: string;
+  restaurant_id: string;
+  number: number;
+  business_date: string;
+  source: OrderSource;
+  status: OrderStatus;
+  table_label: string | null;
+  customer_note: string | null;
+  currency: string;
+  subtotal: number;
+  discount: number;
+  total: number;
+  cost_total: number;
+  payment_status: PaymentStatus;
+  payment_method: PaymentMethod | null;
+  paid_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  created_by_staff: string | null;
+  public_token: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OrderItemRow = {
+  id: string;
+  order_id: string;
+  restaurant_id: string;
+  product_id: string | null;
+  name_ar: string | null;
+  name_en: string | null;
+  options: { kind: OptionKind; name_ar: string | null; name_en: string | null; price: number }[];
+  unit_price: number;
+  quantity: number;
+  line_total: number;
+  unit_cost: number;
+  created_at: string;
+};
+
+export type IngredientRow = Timestamps & {
+  id: string;
+  restaurant_id: string;
+  name_ar: string | null;
+  name_en: string | null;
+  unit: StockUnit;
+  cost_per_unit: number;
+  stock_qty: number;
+  low_stock_threshold: number;
+  is_active: boolean;
+};
+
+export type RecipeItemRow = { product_id: string; ingredient_id: string; restaurant_id: string; quantity: number };
+
+export type StockMovementRow = {
+  id: number;
+  restaurant_id: string;
+  ingredient_id: string;
+  type: StockMovementType;
+  quantity: number;
+  unit_cost: number;
+  total_cost: number;
+  order_id: string | null;
+  note: string | null;
+  created_at: string;
+};
+
+export type ExpenseRow = {
+  id: string;
+  restaurant_id: string;
+  category: ExpenseCategory;
+  amount: number;
+  note: string | null;
+  spent_on: string;
+  created_at: string;
+};
+
 type Optional<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
 
 type Rel = {
@@ -184,6 +285,7 @@ export type Database = {
           | "template"
           | "theme"
           | "whatsapp_ordering"
+          | "cashier_ordering"
           | "is_published"
           | "published_at"
           | "onboarding_step"
@@ -271,6 +373,16 @@ export type Database = {
         AiInsightReportRow,
         Optional<AiInsightReportRow, "id" | "created_at">
       >;
+      staff: Table<StaffRow, Optional<StaffRow, "id" | "created_at" | "role" | "is_active" | "failed_attempts" | "locked_until" | "last_login_at">>;
+      orders: Table<OrderRow, Partial<OrderRow>>;
+      order_items: Table<OrderItemRow, Partial<OrderItemRow>>;
+      ingredients: Table<
+        IngredientRow,
+        Optional<IngredientRow, "id" | "created_at" | "updated_at" | "cost_per_unit" | "stock_qty" | "low_stock_threshold" | "is_active" | "name_ar" | "name_en">
+      >;
+      recipe_items: Table<RecipeItemRow, RecipeItemRow>;
+      stock_movements: Table<StockMovementRow, Partial<StockMovementRow>>;
+      expenses: Table<ExpenseRow, Optional<ExpenseRow, "id" | "created_at" | "note" | "spent_on">>;
       rate_limits: Table<
         { key: string; window_start: string; hits: number },
         { key: string; window_start: string; hits?: number }
@@ -279,6 +391,22 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       owns_restaurant: { Args: { rid: string }; Returns: boolean };
+      place_order: {
+        Args: { p_restaurant_id: string; p_source: OrderSource; p_items: Json; p_table: string | null; p_note: string | null; p_staff_id: string | null; p_tz?: string };
+        Returns: Json;
+      };
+      pay_order: { Args: { p_restaurant_id: string; p_order_id: string; p_method: PaymentMethod; p_discount?: number }; Returns: Json };
+      set_order_status: { Args: { p_restaurant_id: string; p_order_id: string; p_status: OrderStatus }; Returns: undefined };
+      cancel_order: { Args: { p_restaurant_id: string; p_order_id: string; p_reason: string | null }; Returns: undefined };
+      record_purchase: {
+        Args: { p_restaurant_id: string; p_ingredient_id: string; p_quantity: number; p_total_cost: number; p_note: string | null };
+        Returns: Json;
+      };
+      adjust_stock: {
+        Args: { p_restaurant_id: string; p_ingredient_id: string; p_type: StockMovementType; p_quantity: number; p_note: string | null };
+        Returns: Json;
+      };
+      finance_report: { Args: { p_restaurant_id: string; p_from: string; p_to: string; p_tz?: string }; Returns: Json };
       rate_limit_hit: {
         Args: { p_key: string; p_window_seconds: number; p_max: number };
         Returns: boolean;
@@ -311,6 +439,13 @@ export type Database = {
       plan_tier: PlanTier;
       option_kind: OptionKind;
       event_type: EventType;
+      order_status: OrderStatus;
+      order_source: OrderSource;
+      payment_status: PaymentStatus;
+      payment_method: PaymentMethod;
+      stock_unit: StockUnit;
+      stock_movement_type: StockMovementType;
+      expense_category: ExpenseCategory;
     };
     CompositeTypes: { [_ in never]: never };
   };

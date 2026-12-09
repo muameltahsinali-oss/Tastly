@@ -9,13 +9,16 @@ import { findDuplicate, similarity, type NamedItem } from "@/lib/text-match";
  * anything uncertain is marked for review. Nothing here writes to the database.
  */
 
-/** JSON Schema sent to the model (Gemini responseJsonSchema subset). */
+/**
+ * JSON Schema sent to the model (Gemini responseJsonSchema subset).
+ * No large maxItems: Gemini rejects them (400 INVALID_ARGUMENT). List sizes are
+ * enforced by rawSchema after the response instead.
+ */
 export const EXTRACTION_JSON_SCHEMA = {
   type: "object",
   properties: {
     categories: {
       type: "array",
-      maxItems: 40,
       items: {
         type: "object",
         properties: {
@@ -28,7 +31,6 @@ export const EXTRACTION_JSON_SCHEMA = {
     },
     products: {
       type: "array",
-      maxItems: 300,
       items: {
         type: "object",
         properties: {

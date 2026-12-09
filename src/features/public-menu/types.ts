@@ -52,6 +52,8 @@ export type PublicRestaurant = {
   template: MenuTemplate;
   theme: ThemeSettings;
   whatsapp_ordering: boolean;
+  /** Guests can send orders straight to the cashier screen. */
+  cashier_ordering: boolean;
   is_published: boolean;
 };
 

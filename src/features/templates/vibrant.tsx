@@ -1,8 +1,9 @@
 "use client";
 
 import { Baloo_Bhaijaan_2, Readex_Pro } from "next/font/google";
-import { Plus } from "lucide-react";
+import { Plus, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { fontStack } from "@/lib/fonts";
 import { useMenu } from "@/features/public-menu/engine";
 import { EmptyMenu, MenuImage, NoResults, SearchField, TemplateRoot, priceLabel } from "@/features/public-menu/shared";
 import type { PublicProduct } from "@/features/public-menu/types";
@@ -17,22 +18,23 @@ const readex = Readex_Pro({ weight: ["400", "500", "600"], subsets: ["arabic", "
  * with a quick "+" action. Friendly, energetic, thumb-first.
  */
 const vars = {
-  "--m-bg": "#fff7ec",
+  "--m-bg": "#fdf6ec",
   "--m-surface": "#ffffff",
   "--m-ink": "#1e1b18",
   "--m-muted": "#6b6259",
-  "--m-muted-bg": "#fdebd3",
-  "--m-line": "#f1dfc6",
-  "--m-accent": "#e8501a",
+  "--m-muted-bg": "#f8e8d2",
+  "--m-line": "#eedcc3",
+  "--m-accent": "#d4521f",
   "--m-accent-ink": "#ffffff",
   "--m-price": "#1e1b18",
   "--m-radius": "16px",
   "--m-radius-lg": "26px",
-  "--m-font-display": "var(--f-vibrant-display), system-ui, sans-serif",
-  "--m-font-body": "var(--f-vibrant-body), system-ui, sans-serif",
+  "--m-font-display": `${fontStack(baloo)}, system-ui, sans-serif`,
+  "--m-font-body": `${fontStack(readex)}, system-ui, sans-serif`,
 };
 
-const PALETTE = ["#ffd43b", "#ff9fb7", "#8ad39a", "#8cc8ff", "#c2a8ff", "#ffb470"];
+// Warm, food-friendly tints (saffron, terracotta, sage, rose, sand, olive) instead of candy colours.
+const PALETTE = ["#f3c15a", "#ec9a74", "#b5cf9e", "#f1b0a6", "#e9cf9f", "#cfcb8f"];
 const colorFor = (i: number) => PALETTE[i % PALETTE.length];
 
 export function VibrantTemplate() {
@@ -43,16 +45,17 @@ export function VibrantTemplate() {
   return (
     <TemplateRoot vars={vars} className={cn(baloo.variable, readex.variable)}>
       <div className="mx-auto max-w-5xl px-3 pt-3 sm:px-6 sm:pt-6">
-        <header className="relative overflow-hidden rounded-[var(--m-radius-lg)] bg-[var(--m-accent)] text-white">
+        <header className="relative overflow-hidden rounded-[var(--m-radius-lg)] bg-[radial-gradient(120%_90%_at_100%_0%,#f08a3c_0%,var(--m-accent)_45%,#7a2a10_100%)] text-white shadow-[0_24px_48px_-28px_rgb(122_42_16/0.8)]">
           {r.cover_url ? (
             <>
               <MenuImage src={r.cover_url} alt="" className="absolute inset-0 h-full w-full" priority />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/10" aria-hidden />
             </>
           ) : (
-            <svg className="absolute -end-10 -top-10 size-64 opacity-25" viewBox="0 0 200 200" aria-hidden>
-              <circle cx="100" cy="100" r="90" fill="#ffd43b" />
-              <circle cx="40" cy="160" r="40" fill="#ff9fb7" />
+            <svg className="absolute -end-16 -top-16 size-72 opacity-30" viewBox="0 0 200 200" aria-hidden>
+              <circle cx="100" cy="100" r="96" fill="none" stroke="#ffd79a" strokeWidth="1.5" />
+              <circle cx="100" cy="100" r="70" fill="none" stroke="#ffd79a" strokeWidth="1.5" />
+              <circle cx="100" cy="100" r="44" fill="#f3c15a" />
             </svg>
           )}
           <div className="relative flex min-h-56 flex-col justify-between gap-6 p-5 sm:min-h-72 sm:p-8">
@@ -173,8 +176,16 @@ function Card({ p, tint }: { p: PublicProduct; tint: string }) {
           p.image_url ? (
             <MenuImage src={p.image_url} alt="" className="aspect-square w-full" />
           ) : (
-            <div className="flex aspect-[4/3] w-full items-center justify-center text-3xl font-extrabold opacity-90" style={{ backgroundColor: tint, fontFamily: "var(--m-font-display)" }} aria-hidden>
-              {name.slice(0, 1)}
+            <div
+              className="relative flex aspect-[4/3] w-full items-center justify-center"
+              style={{
+                backgroundColor: tint,
+                backgroundImage: "radial-gradient(rgb(255 255 255 / 0.35) 1.2px, transparent 1.6px)",
+                backgroundSize: "12px 12px",
+              }}
+              aria-hidden
+            >
+              <UtensilsCrossed className="size-8 text-[var(--m-ink)] opacity-25" />
             </div>
           )
         ) : null}
@@ -218,7 +229,14 @@ function BigCard({ p }: { p: PublicProduct }) {
       onClick={() => openProduct(p)}
       className="relative w-64 shrink-0 snap-start overflow-hidden rounded-[var(--m-radius-lg)] bg-[var(--m-ink)] text-start text-white"
     >
-      {p.image_url ? <MenuImage src={p.image_url} alt="" className="aspect-[4/3] w-full opacity-90" /> : <div className="aspect-[4/3] w-full bg-[var(--m-accent)]" />}
+      {p.image_url ? (
+        <MenuImage src={p.image_url} alt="" className="aspect-[4/3] w-full opacity-90" />
+      ) : (
+        <div
+          className="aspect-[4/3] w-full bg-[radial-gradient(110%_80%_at_100%_0%,#f08a3c_0%,var(--m-accent)_50%,#5a1f0b_100%)]"
+          style={{ backgroundImage: "radial-gradient(rgb(255 255 255 / 0.14) 1.2px, transparent 1.6px), radial-gradient(110% 80% at 100% 0%, #f08a3c 0%, var(--m-accent) 50%, #5a1f0b 100%)", backgroundSize: "12px 12px, 100% 100%" }}
+        />
+      )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-12">
         <p className="text-lg leading-tight font-bold" style={{ fontFamily: "var(--m-font-display)" }}>
           {text(p.name_ar, p.name_en)}

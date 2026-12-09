@@ -25,6 +25,33 @@ import type { PublicCategory, PublicMenu, PublicProduct } from "./types";
 
 type Strings = Messages["publicMenu"];
 
+export type GuestOrderStatus = "new" | "preparing" | "ready" | "completed" | "cancelled";
+export type GuestOrder = { id: string; token: string; number: number; status: GuestOrderStatus; total: number; currency: string; placedAt: number };
+
+const ORDER_TTL_MS = 12 * 3600_000;
+const orderStorageKey = (restaurantId: string) => `tastly:order:${restaurantId}`;
+
+function readStoredOrder(restaurantId: string): GuestOrder | null {
+  try {
+    const raw = localStorage.getItem(orderStorageKey(restaurantId));
+    if (!raw) return null;
+    const o = JSON.parse(raw) as GuestOrder;
+    if (!o?.id || !o?.token || Date.now() - o.placedAt > ORDER_TTL_MS) return null;
+    return o;
+  } catch {
+    return null;
+  }
+}
+
+function storeOrder(restaurantId: string, o: GuestOrder | null) {
+  try {
+    if (o) localStorage.setItem(orderStorageKey(restaurantId), JSON.stringify(o));
+    else localStorage.removeItem(orderStorageKey(restaurantId));
+  } catch {
+    /* storage unavailable (private mode) — status just won't survive a reload */
+  }
+}
+
 export type MenuEngine = {
   menu: PublicMenu;
   locale: "ar" | "en";
@@ -49,6 +76,8 @@ export type MenuEngine = {
   share: () => Promise<void>;
   cart: {
     enabled: boolean;
+    /** Which hand-off channels are on: WhatsApp message and/or the cashier screen. */
+    channels: { whatsapp: boolean; cashier: boolean };
     lines: CartLine[];
     count: number;
     total: number;
@@ -59,6 +88,16 @@ export type MenuEngine = {
     note: string;
     setNote: (v: string) => void;
     markSent: () => void;
+    table: string;
+    setTable: (v: string) => void;
+  };
+  /** Order sent to the cashier from this phone, with live status. */
+  order: {
+    active: GuestOrder | null;
+    submitting: boolean;
+    error: "failed" | "unavailable" | null;
+    submit: () => Promise<void>;
+    dismiss: () => void;
   };
   showImages: boolean;
   compact: boolean;
@@ -131,7 +170,60 @@ export function MenuProvider({
   const [lines, setLines] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [note, setNote] = useState("");
+  const [table, setTableState] = useState("");
+  const [activeOrder, setActiveOrder] = useState<GuestOrder | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState<"failed" | "unavailable" | null>(null);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cashierOn = restaurant.cashier_ordering;
+
+  // Restore a recent order (and a ?table= from per-table QR codes) after hydration.
+  useEffect(() => {
+    if (preview || !cashierOn) return;
+    const stored = readStoredOrder(restaurant.id);
+    const t = new URLSearchParams(window.location.search).get("table")?.trim().slice(0, 20);
+    // Reading browser-only storage must happen after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (stored) setActiveOrder(stored);
+    if (t) setTableState(t);
+  }, [preview, cashierOn, restaurant.id]);
+
+  // Poll the order status while it is still open and the page is visible.
+  const activeId = activeOrder?.id;
+  const activeToken = activeOrder?.token;
+  const activeOpen = activeOrder ? activeOrder.status !== "completed" && activeOrder.status !== "cancelled" : false;
+  useEffect(() => {
+    if (preview || !activeId || !activeToken || !activeOpen) return;
+    let stopped = false;
+    const tick = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch(`/api/orders/${activeId}?token=${activeToken}`, { cache: "no-store" });
+        if (stopped) return;
+        if (res.status === 404) {
+          setActiveOrder(null);
+          storeOrder(restaurant.id, null);
+          return;
+        }
+        if (!res.ok) return;
+        const data = (await res.json()) as { status: GuestOrderStatus; total: number };
+        setActiveOrder((prev) => {
+          if (!prev || prev.id !== activeId || (prev.status === data.status && prev.total === data.total)) return prev;
+          const next = { ...prev, status: data.status, total: Number(data.total) };
+          storeOrder(restaurant.id, next);
+          return next;
+        });
+      } catch {
+        /* offline: try again on the next tick */
+      }
+    };
+    const timer = setInterval(tick, 6000);
+    void tick();
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [preview, activeId, activeToken, activeOpen, restaurant.id]);
   const scrollLock = useRef(false);
 
   // Analytics bootstrap (never in owner preview).
@@ -253,6 +345,60 @@ export function MenuProvider({
     tracker.current?.flush();
   }, [lines, track]);
 
+  const submitOrder = useCallback(async () => {
+    if (!lines.length || submitting) return;
+    setOrderError(null);
+    if (preview) {
+      // Owner preview / demos: show the flow without creating a real order.
+      setActiveOrder({ id: "preview", token: "preview", number: 12, status: "new", total: cartTotal(lines), currency: restaurant.currency, placedAt: Date.now() });
+      setLines([]);
+      setNote("");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          restaurant_id: restaurant.id,
+          items: lines.map((l) => ({ product_id: l.product.id, variant_id: l.variantId, addon_ids: l.addonIds, quantity: l.qty })),
+          table: table.trim() || null,
+          note: note.trim() || null,
+          ...(tracker.current?.ids ?? {}),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { id?: string; token?: string; number?: number; total?: number; currency?: string; error?: string };
+      if (!res.ok || !data.id || !data.token) {
+        setOrderError(data.error === "productUnavailable" ? "unavailable" : "failed");
+        return;
+      }
+      const placed: GuestOrder = {
+        id: data.id,
+        token: data.token,
+        number: Number(data.number),
+        status: "new",
+        total: Number(data.total),
+        currency: data.currency ?? restaurant.currency,
+        placedAt: Date.now(),
+      };
+      storeOrder(restaurant.id, placed);
+      setActiveOrder(placed);
+      setLines([]);
+      setNote("");
+    } catch {
+      setOrderError("failed");
+    } finally {
+      setSubmitting(false);
+    }
+  }, [lines, submitting, preview, restaurant.id, restaurant.currency, table, note]);
+
+  const dismissOrder = useCallback(() => {
+    storeOrder(restaurant.id, null);
+    setActiveOrder(null);
+    setOrderError(null);
+  }, [restaurant.id]);
+
   const value: MenuEngine = {
     menu,
     locale,
@@ -279,7 +425,8 @@ export function MenuProvider({
     },
     share,
     cart: {
-      enabled: restaurant.whatsapp_ordering && Boolean(restaurant.whatsapp),
+      enabled: cashierOn || (restaurant.whatsapp_ordering && Boolean(restaurant.whatsapp)),
+      channels: { whatsapp: restaurant.whatsapp_ordering && Boolean(restaurant.whatsapp), cashier: cashierOn },
       lines,
       count: lines.reduce((s, l) => s + l.qty, 0),
       total: cartTotal(lines),
@@ -290,6 +437,15 @@ export function MenuProvider({
       note,
       setNote,
       markSent,
+      table,
+      setTable: (v: string) => setTableState(v.slice(0, 20)),
+    },
+    order: {
+      active: activeOrder,
+      submitting,
+      error: orderError,
+      submit: submitOrder,
+      dismiss: dismissOrder,
     },
     showImages: restaurant.theme.showImages ?? true,
     compact: restaurant.theme.compact ?? false,

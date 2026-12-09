@@ -2,12 +2,13 @@
 
 import { Instrument_Serif, Noto_Naskh_Arabic } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { fontStack } from "@/lib/fonts";
 import { useMenu } from "@/features/public-menu/engine";
 import { EmptyMenu, MenuImage, NoResults, SearchField, TemplateRoot, priceLabel } from "@/features/public-menu/shared";
 import type { PublicProduct } from "@/features/public-menu/types";
 import { CategoryNav, HeaderActions, PoweredBy } from "./common";
 
-const serif = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: "--f-editorial-serif", display: "swap" });
+const serif = Instrument_Serif({ weight: "400", subsets: ["latin"], variable: "--f-editorial-serif", display: "swap", adjustFontFallback: false });
 const naskh = Noto_Naskh_Arabic({ weight: ["500", "600"], subsets: ["arabic"], variable: "--f-editorial-naskh", display: "swap" });
 
 /**
@@ -27,7 +28,7 @@ const vars = {
   "--m-price": "#161512",
   "--m-radius": "4px",
   "--m-radius-lg": "10px",
-  "--m-font-display": "var(--f-editorial-serif), var(--f-editorial-naskh), Georgia, serif",
+  "--m-font-display": `${fontStack(serif)}, ${fontStack(naskh)}, Georgia, serif`,
   "--m-font-body": "var(--font-inter), var(--font-plex-arabic), system-ui, sans-serif",
 };
 

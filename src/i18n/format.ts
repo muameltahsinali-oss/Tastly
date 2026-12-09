@@ -27,8 +27,8 @@ export function formatPercent(ratio: number, locale: Locale, digits = 0) {
 
 export function formatDate(iso: string | Date, locale: Locale, options?: Intl.DateTimeFormatOptions) {
   const d = typeof iso === "string" ? new Date(iso) : iso;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", {
-    dateStyle: "medium",
-    ...options,
-  }).format(d);
+  // dateStyle can't be combined with explicit fields (day, hour, …); only default to it when none are given.
+  const FIELDS = ["weekday", "era", "year", "month", "day", "dayPeriod", "hour", "minute", "second", "fractionalSecondDigits", "timeZoneName"];
+  const explicit = Boolean(options) && FIELDS.some((k) => options?.[k as keyof Intl.DateTimeFormatOptions] !== undefined);
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", explicit ? options : { dateStyle: "medium", ...options }).format(d);
 }

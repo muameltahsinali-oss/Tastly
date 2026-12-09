@@ -13,8 +13,8 @@ export function StatTile({ label, value, delta, hint }: { label: string; value: 
   const { locale, messages: m } = useI18n();
   const change = delta?.change ?? null;
   return (
-    <Card className="p-4">
-      <p className="flex items-center gap-1 text-sm text-muted">
+    <Card className="p-4 sm:p-5">
+      <p className="flex items-center gap-1 text-[13px] font-medium text-muted">
         {label}
         {hint ? (
           <span title={hint} className="inline-flex">
@@ -22,9 +22,9 @@ export function StatTile({ label, value, delta, hint }: { label: string; value: 
           </span>
         ) : null}
       </p>
-      <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular">{value}</p>
+      <p className="mt-2 text-[26px] leading-none font-semibold tracking-tight tabular sm:text-[28px]">{value}</p>
       {delta !== undefined ? (
-        <p className="mt-1 flex items-center gap-1 text-xs">
+        <p className="mt-2 flex items-center gap-1 text-xs">
           {change === null ? (
             <span className="text-muted">{m.analytics.notEnoughData}</span>
           ) : (

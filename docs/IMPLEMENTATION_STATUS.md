@@ -1,61 +1,59 @@
 # Implementation status
 
-_Last updated: 2026-11-08_
+_Last updated: 2026-11-19_
 
-Legend: ✅ implemented & verified · 🔑 implemented, awaiting external credentials to verify end-to-end · 🟡 partial · ⛔ not implemented
+Legend: ✅ implemented & verified · 🔑 implemented, awaiting a reachable database to verify end-to-end · 🟡 partial · ⛔ not implemented
 
-**Environment:** Supabase project connected and migrated (2026-11-08). Gemini key not yet configured — AI features are implemented but unverified live.
+**Environment:** Supabase project restored on 2026-11-19 after being paused; migrations `0001`–`0003` applied (`0003_orders_accounting.sql` on 2026-11-19). Gemini verified live (2026-11-13). Demo restaurants re-seeded with cashier, stock and sales data.
 
-## Verification run
+## Verification run (2026-11-19)
 | Check | Result |
 |---|---|
 | `tsc --noEmit` (strict) | ✅ pass |
 | ESLint (`--max-warnings=0`) | ✅ pass |
-| Unit tests (Vitest) | ✅ 71 / 71 pass |
-| Integration tests (Supabase RLS, RPCs, analytics) | ✅ 12 pass against the real project; live Gemini test skipped (no key) |
-| E2E (Playwright, mobile/tablet/desktop) | ✅ 36 template/responsive checks pass; journeys A, D, E, F pass on real Supabase; B, C skipped (no Gemini key) |
-| Production build (`next build`) | ✅ pass (static auth/landing, partial prerender dashboard & menu) |
+| Unit tests (Vitest) | ✅ 83 / 83 pass (new: PIN hashing, signed cashier sessions, profit & loss math, dish costing, unit conversion, font stacks, date formatting) |
+| Integration tests (Supabase) | ✅ 23 / 23 pass against the real project: 12 tenancy/menu + 11 new in `tests/integration/orders.test.ts` (DB-side pricing, numbering, rejection of unavailable/foreign items, stock deduction by recipe, discount limits, refunds, weighted-average purchases, stock write protection, P&L aggregate, tenant isolation, function grants) |
+| Production build (`next build`) | ✅ pass |
+| Visual QA | ✅ cashier board / new order / payment / finance / stock / staff screens and all four templates checked at desktop and phone width via `/dev/screens` and `/dev/templates` (dev-only, mock data) |
 
 ## Features
 | Area | Status | Notes |
 |---|---|---|
-| Registration, login, logout, password reset, email confirmation | 🔑 | Supabase Auth; confirm/recovery via `/auth/confirm` (token-hash + PKCE). UI verified visually. |
+| Registration, login, logout, password reset, email confirmation | ✅ | Supabase Auth; confirm/recovery via `/auth/confirm` |
 | Google sign-in | 🔑 | Behind `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`; requires provider setup in Supabase |
-| Onboarding wizard (5 steps, persisted, resumable, back navigation) | 🔑 | E2E journey A covers it |
-| Restaurant profile, logo/cover upload, slug availability | 🔑 | Uploads validated by magic bytes and re-encoded with sharp |
-| Categories CRUD, reorder, hide, delete (keep/delete products) | 🔑 | Atomic SQL functions; integration tests written |
-| Products CRUD, duplicate, variants, add-ons, tags, availability, featured, photo | 🔑 | |
-| Bulk actions, filters, search, drag-and-drop (pointer + keyboard) | 🔑 | |
-| CSV import/export (formula-injection safe, Arabic BOM) | ✅ logic / 🔑 import commit | |
-| Four templates (Editorial, Vibrant, Luxury, Heritage) | ✅ | Verified in ar/en on 3 viewports, no overflow, product sheet, variants |
-| Template switching preserves data | ✅ by design / 🔑 E2E journey E | Templates are presentation-only over one data model |
-| Public menu: search, category nav + scroll spy, product details, language switch, share, SEO/OG/JSON-LD | ✅ (sample data) / 🔑 (real data) | Cached with tag invalidation |
-| WhatsApp order hand-off | ✅ | Cart math + message unit-tested; E2E cart totals |
-| QR codes (PNG/SVG, QR-attributed URL), printable table card | ✅ generation / 🔑 in dashboard | |
-| Arabic/English + RTL/LTR across app and menus | ✅ | Typed dictionaries, parity test |
-| Voice → products (browser STT, on-device Whisper fallback) | 🔑 | STT is local; extraction needs Gemini. Live mic not testable headless; E2E uses the typed transcript path |
-| Image/PDF → products with review table | 🔑 | Needs Gemini |
-| Dish photo → name/description/tags (no price) | 🔑 | Needs Gemini |
-| AI assistant in product editor (reviewable + undo) | 🔑 | Needs Gemini |
-| Duplicate detection | ✅ | Arabic-aware fuzzy matching, unit-tested |
-| Analytics collection (privacy-conscious beacons) | ✅ client & validation / 🔑 storage | |
-| Analytics dashboard (KPIs, comparisons, daily chart, top/least, categories, searches, sources, languages, devices, WhatsApp intents, ranges) | ✅ math / 🔑 data | |
-| AI business insights (grounded, fact vs hypothesis, history) | ✅ grounding logic / 🔑 generation | Ungrounded numeric claims auto-removed |
-| Plans & limits (products, AI/day, analytics window) | 🔑 | Enforced server-side; **no payment provider** (by decision) |
-| Account settings (name, password, usage meters) | 🔑 | |
-| Tenant isolation (RLS + DAL + composite FKs + storage policies) | 🔑 | 12 integration assertions written |
-| Rate limiting (events, AI) | 🔑 | Postgres-backed |
-| Security headers, upload hardening, open-redirect protection | ✅ | |
+| Onboarding wizard (5 steps, persisted, resumable) | ✅ | |
+| Restaurant profile, logo/cover upload, slug availability | ✅ | Uploads validated by magic bytes and re-encoded with sharp |
+| Categories & products CRUD, variants, add-ons, bulk actions, drag-and-drop, CSV | ✅ | |
+| Four templates (Editorial, Vibrant, Luxury, Heritage) | ✅ | Arabic now renders in the intended Arabic faces (next/font fallback aliases removed via `fontStack`); Vibrant palette and photo-less placeholders refined |
+| Public menu: search, category nav, product details, language switch, share, SEO | ✅ | |
+| WhatsApp order hand-off | ✅ | |
+| **Guest QR ordering → cashier** | 🔑 | Cart sends to `/api/orders` when the owner enables it (Staff page). Prices recomputed in SQL, 10 orders / 10 min per IP, guest sees live status (received → preparing → ready) by order token; `?table=` prefill for per-table QR codes |
+| **Cashier screen** `/{locale}/pos/{slug}` | 🔑 | Owner session or cashier PIN (scrypt, 5-try lockout, signed 14 h cookie). Live board polled every 4 s with sound alert for QR orders, new-order screen with options, table & note, pay now or later, cash/card/other, discount, change calculator, cancel with refund |
+| **Orders history** | 🔑 | Paginated, source/status/payment, cashier name |
+| **Profit & loss** | 🔑 | Sales (paid orders − discounts), cost of ingredients at sale time, gross/net profit and margins, daily chart, statement, profit by dish, payment methods, expenses by category, low-stock alerts |
+| **Expenses** | 🔑 | Monthly view, categories, add/edit/delete |
+| **Stock** | 🔑 | Ingredients with units, alert levels, value; purchases (weighted-average cost), counts, waste; movements log; sales deduct stock automatically from recipes; refunds return it. Stock/cost can only change through recorded movements |
+| **Dish costing (recipes)** | 🔑 | Recipe editor per dish with live cost and margin; low-margin flags |
+| **Staff (cashiers)** | 🔑 | Up to 20 cashiers, PIN reset, enable/disable, lockout indicator, cashier link |
+| Voice / image / PDF → products, AI assistant, AI insights | ✅ | Gemini verified live |
+| Analytics dashboard | ✅ | Now also logs `order_placed` |
+| Plans & limits | ✅ | No payment provider (by decision) |
+| Tenant isolation (RLS + DAL + composite FKs) | ✅ / 🔑 new tables | New tables: owner RLS; order/stock functions are service-role only |
+| Demo data | 🔑 | Upscale demos (Dar Al Yasmin, Saffron Social, Atelier 1925, Maison Noir) with cashier PINs, pantry, recipes, a month of simulated orders, expenses and live board orders — `npm run db:seed-demo` |
 
 ## Not implemented / known gaps
-- ⛔ Online payments and subscription checkout (deliberately out of scope; plans are operator-assigned).
-- ⛔ Category images upload UI (schema supports `image_path`; not exposed in UI yet).
-- ⛔ Multiple restaurants per account, staff roles.
-- 🟡 Content-Security-Policy header not set (Next inline runtime needs nonce setup); other headers are.
-- 🟡 Analytics raw-event retention job is documented (pg_cron) but not scheduled.
-- 🟡 Hand-written `database.types.ts`; regenerate with the Supabase CLI once the project exists and diff.
+- ⛔ Online payments and subscription checkout (deliberately out of scope).
+- ⛔ Card terminal / fiscal printer integration and printed receipts (cashier records the method only).
+- ⛔ Multiple restaurants per account; staff roles beyond "cashier".
+- 🟡 Cashier board uses polling (4 s), not websockets.
+- 🟡 Content-Security-Policy header not set (needs nonce setup); other headers are.
+- 🟡 Hand-written `database.types.ts`; regenerate with the Supabase CLI and diff.
 
-## To finish verification (needs you)
-1. Create a Supabase project and fill `.env.local` (see README); run `npm run db:migrate`.
-2. Add `GEMINI_API_KEY`.
-3. Run `npm run test:integration` and `npm run test:e2e` (use a test project — tests create/delete users).
+## Release 2026-11-19 (cashier + accounting)
+Done: migration `0003` applied, integration tests green, demos re-seeded (30 days of history; net margins 18–30 % over 30 days), deployed to Railway. Live checks: four demo menus, cashier sign-in, guest QR order → cashier queue → live status on the guest's phone (verified locally against the real database), finance pages behind login, dev pages 404, cashier feed 401 without a session.
+
+Still to check by hand: signing in as a demo owner and as a cashier (credentials in `demo-accounts.local.md`), then using the board, payments and the finance pages with real data.
+
+**Email links (fixed 2026-11-19).** Supabase's Site URL was still `http://localhost:3000` and the live domain wasn't on its redirect allow-list, so reset/confirm links were sent to the Site URL root. The app now finishes such links wherever they land: `#access_token` / `#error` hashes are handled client-side (`AuthLinkHandler`), `?code=` on `/` is forwarded to `/auth/confirm`, and recovery always opens `/{locale}/reset-password`. Supabase dashboard updated (Authentication → URL Configuration): Site URL `https://web-production-0f78d.up.railway.app`; Redirect URLs `https://web-production-0f78d.up.railway.app/**` and `http://localhost:3000/**`. Reset emails now use the implicit flow (link lands on `/{locale}/reset-password` with the session in the hash), so they work on any device or browser, not only the one that requested them. Verified live with a demo account.
+
+Note: Supabase free projects pause after inactivity. If the site shows errors after a quiet period, restore the project in the Supabase dashboard.

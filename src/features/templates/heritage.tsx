@@ -2,13 +2,14 @@
 
 import { Amiri, Lora } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { fontStack } from "@/lib/fonts";
 import { useMenu } from "@/features/public-menu/engine";
 import { EmptyMenu, MenuImage, NoResults, SearchField, TemplateRoot, priceLabel } from "@/features/public-menu/shared";
 import type { PublicProduct } from "@/features/public-menu/types";
 import { CategoryNav, HeaderActions, PoweredBy } from "./common";
 
 const amiri = Amiri({ weight: ["400", "700"], subsets: ["arabic", "latin"], variable: "--f-heritage-amiri", display: "swap" });
-const lora = Lora({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--f-heritage-lora", display: "swap" });
+const lora = Lora({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--f-heritage-lora", display: "swap", adjustFontFallback: false });
 
 /**
  * Template 04 — Classic Heritage.
@@ -27,8 +28,8 @@ const vars = {
   "--m-price": "#9c3d22",
   "--m-radius": "10px",
   "--m-radius-lg": "18px",
-  "--m-font-display": "var(--f-heritage-amiri), Georgia, serif",
-  "--m-font-body": "var(--f-heritage-lora), var(--f-heritage-amiri), Georgia, serif",
+  "--m-font-display": `${fontStack(amiri)}, Georgia, serif`,
+  "--m-font-body": `${fontStack(lora)}, ${fontStack(amiri)}, Georgia, serif`,
 };
 
 /** Repeating eight-point star band (khatam), drawn inline so it scales crisply. */

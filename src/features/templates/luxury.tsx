@@ -2,12 +2,13 @@
 
 import { Cormorant_Garamond, Reem_Kufi } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { fontStack } from "@/lib/fonts";
 import { useMenu } from "@/features/public-menu/engine";
 import { EmptyMenu, MenuImage, NoResults, SearchField, TemplateRoot, priceLabel } from "@/features/public-menu/shared";
 import type { PublicProduct } from "@/features/public-menu/types";
 import { CategoryNav, HeaderActions, PoweredBy } from "./common";
 
-const cormorant = Cormorant_Garamond({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--f-luxury-serif", display: "swap" });
+const cormorant = Cormorant_Garamond({ weight: ["400", "500", "600"], subsets: ["latin"], variable: "--f-luxury-serif", display: "swap", adjustFontFallback: false });
 const reem = Reem_Kufi({ weight: ["400", "500", "600"], subsets: ["arabic", "latin"], variable: "--f-luxury-kufi", display: "swap" });
 
 /**
@@ -27,7 +28,7 @@ const vars = {
   "--m-price": "#d8b878",
   "--m-radius": "2px",
   "--m-radius-lg": "6px",
-  "--m-font-display": "var(--f-luxury-serif), var(--f-luxury-kufi), Georgia, serif",
+  "--m-font-display": `${fontStack(cormorant)}, ${fontStack(reem)}, Georgia, serif`,
   "--m-font-body": "var(--font-inter), var(--font-plex-arabic), system-ui, sans-serif",
 };
 
